@@ -1,4 +1,4 @@
-make_minimum_required(VERSION 3.22)
+cmake_minimum_required(VERSION 3.22)
 # Must be set BEFORE project() or CMake ignores it.
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version" FORCE)
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "Build universal binary" FORCE)
