@@ -1,0 +1,32 @@
+name: Build plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-mac:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >
+          cmake -B build -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release -j 4
+
+      - name: Collect plugins
+        run: |
+          mkdir dist
+          find build -name "*.component" -prune -exec cp -R {} dist/ \;
+          find build -name "*.vst3" -prune -exec cp -R {} dist/ \;
+          for p in dist/*; do codesign --force --deep -s - "$p"; done
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TST-Noise-Reducer-mac
+          path: dist
