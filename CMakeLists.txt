@@ -53,3 +53,38 @@ target_link_libraries(NoiseReducer
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# Second plugin: TST Dereverb (removes room sound from a recording)
+# ---------------------------------------------------------------------------
+juce_add_plugin(Dereverb
+    COMPANY_NAME "TSTstudios"
+    PLUGIN_MANUFACTURER_CODE Tsts
+    PLUGIN_CODE Drvb
+    FORMATS ${PLUGIN_FORMATS}
+    PRODUCT_NAME "TST Dereverb"
+    IS_SYNTH FALSE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    COPY_PLUGIN_AFTER_BUILD FALSE)
+
+target_sources(Dereverb PRIVATE
+    DerevCore.h
+    DerevProcessor.h
+    DerevProcessor.cpp
+    DerevEditor.h
+    DerevEditor.cpp)
+
+target_compile_definitions(Dereverb PUBLIC
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+    JUCE_VST3_CAN_REPLACE_VST2=0)
+
+target_link_libraries(Dereverb
+    PRIVATE
+        juce::juce_audio_utils
+        juce::juce_dsp
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags)
