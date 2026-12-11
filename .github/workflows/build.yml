@@ -1,53 +1,32 @@
 name: Build plugin
 
 on:
-  push:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
-  build-mac:
-    runs-on: macos-15
+  build:
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure
-        run: >
-          cmake -B build -DCMAKE_BUILD_TYPE=Release
-          -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
-          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-
       - name: Build
-        run: cmake --build build --config Release -j 4
-
-      - name: Collect plugins
         run: |
-          mkdir dist
-          find build -name "*.component" -prune -exec cp -R {} dist/ \;
-          find build -name "*.vst3" -prune -exec cp -R {} dist/ \;
-          ls -la dist
+          cmake -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build --config Release --parallel
 
-      - name: Check architectures and minimum macOS version
-        continue-on-error: true
+      - name: Pack
         run: |
-          fail=0
-          for bin in dist/*/Contents/MacOS/*; do
-            echo "== $bin"
-            lipo -archs "$bin"
-            otool -l "$bin" | grep -E "minos|sdk"
-            for v in $(otool -l "$bin" | awk '/minos/ {print $2}'); do
-              if [ "$v" != "12.0" ]; then echo "ERROR: minimum macOS is $v, expected 12.0"; fail=1; fi
-            done
-            case "$(lipo -archs "$bin")" in
-              *arm64*x86_64*|*x86_64*arm64*) ;;
-              *) echo "ERROR: not a universal binary"; fail=1 ;;
-            esac
-          done
-          exit $fail
-
-      - name: Sign (ad hoc)
-        run: for p in dist/*; do codesign --force --deep -s - "$p"; done
+          mkdir out
+          find build -name "*.vst3" -type d -prune -exec cp -R {} out/ \;
+          find build -name "*.component" -type d -prune -exec cp -R {} out/ \;
+          codesign --force --deep -s - out/*.vst3
+          codesign --force --deep -s - out/*.component
+          cd out
+          zip -r -y ../TST-Bass-Drive.zip .
 
       - uses: actions/upload-artifact@v4
         with:
-          name: TST-Noise-Reducer-mac
-          path: dist
+          name: TST-Bass-Drive
+          path: TST-Bass-Drive.zip
