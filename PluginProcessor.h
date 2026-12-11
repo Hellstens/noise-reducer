@@ -1,28 +1,26 @@
 #pragma once
-#include <juce_audio_processors/juce_audio_processors.h>
-#include <atomic>
-#include <memory>
-#include <vector>
-#include "NoiseReducer.h"
 
-class NoiseReducerProcessor : public juce::AudioProcessor
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
+
+class BassDriveProcessor : public juce::AudioProcessor
 {
 public:
-    NoiseReducerProcessor();
-    ~NoiseReducerProcessor() override = default;
+    BassDriveProcessor();
+    ~BassDriveProcessor() override = default;
 
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override {}
-    using AudioProcessor::processBlock;
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "TST Noise Reducer"; }
+    const juce::String getName() const override { return "TST Bass Drive"; }
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
     double getTailLengthSeconds() const override { return 0.0; }
 
     int getNumPrograms() override { return 1; }
@@ -34,25 +32,32 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    // Called from the editor (message thread)
-    void requestLearn (bool shouldLearn) { learnRequest.store (shouldLearn); }
-    void requestClear() { clearRequest.store (true); }
-    bool isLearning() const { return learningNow.load(); }
-    bool hasProfile() const { return profileNow.load(); }
-
-    juce::AudioProcessorValueTreeState apvts;
-
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();
 
-    std::vector<std::unique_ptr<NoiseReducerChannel>> channels;
-    std::atomic<float>* reductionParam = nullptr;
-    std::atomic<float>* sensitivityParam = nullptr;
-    std::atomic<float>* listenParam = nullptr;
+    juce::AudioProcessorValueTreeState apvts;
 
-    std::atomic<bool> learnRequest { false }, clearRequest { false };
-    std::atomic<bool> learningNow { false }, profileNow { false };
-    bool wasLearning = false;
+    std::atomic<float>* pMode = nullptr;
+    std::atomic<float>* pDrive = nullptr;
+    std::atomic<float>* pTone = nullptr;
+    std::atomic<float>* pLowKeep = nullptr;
+    std::atomic<float>* pPunch = nullptr;
+    std::atomic<float>* pMix = nullptr;
+    std::atomic<float>* pOutput = nullptr;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NoiseReducerProcessor)
+    juce::SmoothedValue<float> sDrive, sTone, sLowKeep, sPunch, sMix, sOutput;
+
+    juce::dsp::LinkwitzRileyFilter<float> xover;
+    float lastCross = -1.0f;
+
+    float toneState[2] { 0.0f, 0.0f };
+    float dcX[2] { 0.0f, 0.0f };
+    float dcY[2] { 0.0f, 0.0f };
+    float envFast = 0.0f;
+    float envSlow = 0.0f;
+
+    double sr = 44100.0;
+    float aFast = 0.0f, rFast = 0.0f, aSlow = 0.0f, rSlow = 0.0f;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (BassDriveProcessor)
 };
